@@ -1,5 +1,7 @@
+import type { RequestStatus } from '../types'
+
 interface RequestStateProps {
-  status: 'loading' | 'error' | null
+  status: RequestStatus
 }
 
 export default function RequestState({ status }: RequestStateProps) {

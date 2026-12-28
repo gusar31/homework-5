@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
-import ProductList from './components/ProductList'
-import RequestState from './components/RequestState'
-import SearchForm from './components/SearchForm'
+import { Route, Routes } from 'react-router-dom'
+import Navigation from './components/Navigation'
+import CatalogPage from './pages/CatalogPage'
+import FavoritesPage from './pages/FavoritesPage'
+import ProductPage from './pages/ProductPage'
+import NotFoundPage from './pages/NotFoundPage'
 import type { Product } from './types'
-import type { ProductsResponse } from './types'
+import type { ProductsResponse, RequestStatus } from './types'
 
 export default function App() {
   const [products, setProducts] = useState<Product[]>([])
-  const [searchQuery, setSearchQuery] = useState('')
-  const [requestStatus, setRequestStatus] = useState<'loading' | 'error' | null>('loading')
+  const [favoriteIds, setFavoriteIds] = useState<number[]>([])
+  const [requestStatus, setRequestStatus] = useState<RequestStatus>('loading')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -41,28 +44,55 @@ export default function App() {
     return () => controller.abort()
   }, [])
 
-  const visibleProducts = products.filter((product) =>
-    product.title.toLowerCase().includes(searchQuery.toLowerCase()),
-  )
+  function toggleFavorite(productId: number) {
+    setFavoriteIds((currentIds) =>
+      currentIds.includes(productId)
+        ? currentIds.filter((id) => id !== productId)
+        : [...currentIds, productId],
+    )
+  }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
-      <header className="mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Каталог товаров</h1>
-        <p className="mt-3 text-slate-600">Найдите товар по названию.</p>
-      </header>
-
-      <SearchForm onSearch={setSearchQuery} disabled={requestStatus !== null} />
-      <RequestState status={requestStatus} />
-
-      {requestStatus === null && (
-        <section className="mt-8" aria-label="Товары">
-          <p className="mb-4 text-sm text-slate-600" role="status">
-            {searchQuery ? 'Найдено' : 'Товаров'}: {visibleProducts.length}
-          </p>
-          <ProductList products={visibleProducts} />
-        </section>
-      )}
-    </main>
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
+      <Navigation favoriteCount={favoriteIds.length} />
+      <main>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <CatalogPage
+                products={products}
+                requestStatus={requestStatus}
+                favoriteIds={favoriteIds}
+                onToggleFavorite={toggleFavorite}
+              />
+            }
+          />
+          <Route
+            path="/favorites"
+            element={
+              <FavoritesPage
+                products={products}
+                requestStatus={requestStatus}
+                favoriteIds={favoriteIds}
+                onToggleFavorite={toggleFavorite}
+              />
+            }
+          />
+          <Route
+            path="/products/:id"
+            element={
+              <ProductPage
+                products={products}
+                requestStatus={requestStatus}
+                favoriteIds={favoriteIds}
+                onToggleFavorite={toggleFavorite}
+              />
+            }
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </main>
+    </div>
   )
 }
